@@ -1,0 +1,16 @@
+/*
+ * Design tokens – provisional palette from docs/07 §2.2.
+ * T-601 (M6) revisits these through the frontend-design process; components must use
+ * these variables, never raw hex values.
+ */
+:root {
+  --color-table: #17426b; /* Xanh mặt bàn */
+  --color-court: #eaeff3; /* Nền sân */
+  --color-line: #ffffff; /* Trắng vạch */
+  --color-ink: #16232f; /* Mực */
+  --color-ball: #f07a22; /* Cam bóng – the single accent */
+  --color-rubber: #b3303e; /* Đỏ cao su – errors, destructive */
+  --color-ink-soft: #4b5c6b; /* Secondary text, ≥ 4.5:1 on court and line */
+  --color-edge: #758694; /* Input borders, ≥ 3:1 on white */
+  --color-net: #cdd8e1; /* Quiet dividers */
+}

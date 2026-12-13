@@ -1,0 +1,28 @@
+@import "tailwindcss";
+@import "../styles/tokens.css";
+
+@theme inline {
+  --color-background: var(--color-court);
+  --color-foreground: var(--color-ink);
+  --color-table: var(--color-table);
+  --color-court: var(--color-court);
+  --color-line: var(--color-line);
+  --color-ink: var(--color-ink);
+  --color-ink-soft: var(--color-ink-soft);
+  --color-edge: var(--color-edge);
+  --color-net: var(--color-net);
+  --color-ball: var(--color-ball);
+  --color-rubber: var(--color-rubber);
+  --font-sans: var(--font-be-vietnam-pro);
+}
+
+body {
+  background: var(--color-court);
+  color: var(--color-ink);
+  font-family: var(--font-be-vietnam-pro), system-ui, sans-serif;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-ball);
+  outline-offset: 2px;
+}

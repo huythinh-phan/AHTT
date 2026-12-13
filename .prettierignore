@@ -1,0 +1,13 @@
+node_modules
+.next
+coverage
+public
+supabase/.temp
+src/server/db-types.ts
+BongbanAH14
+docs
+agent
+skills
+*.md
+package-lock.json
+supabase/config.jsonc
