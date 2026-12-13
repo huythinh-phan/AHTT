@@ -142,3 +142,8 @@ Người thắng: Minh Trí 2–0
 |---|---|---|
 | 13/12/2026 | Thêm màu phụ: chữ phụ `#4B5C6B`, viền ô nhập `#758694`, đường chia `#CDD8E1` | Trang quản trị cần chữ phụ và viền đủ tương phản |
 | 13/12/2026 | Vòng đời giải vẽ thành một đường với quả bóng cam ở bước hiện tại | Dùng màu nhấn cho đúng thứ admin cần thấy trước |
+| 13/12/2026 | Mặt bàn có hai nửa và **lưới** ở giữa: dọc trên màn hình rộng, ngang trên điện thoại. Một nửa là xếp hạng, nửa kia là các trận. Trang chủ dùng cùng khối này | Bàn thật nhìn từ trên xuống; lưới thay cho vạch giữa vì vạch cắt ngang chữ |
+| 13/12/2026 | Chữ tiêu đề công khai và tỷ số dùng **Barlow Condensed** 500/700 | Chốt ứng viên ở §2.3 |
+| 13/12/2026 | Hạng A hình tròn, B hình vuông, C hình thoi | Phân biệt không cần màu (§2.5) |
+| 13/12/2026 | Trang lịch có ô "Tìm trận của bạn" | Trả lời nhanh "mình đánh với ai, chấp bao nhiêu" |
+| 13/12/2026 | Không có trang lịch theo giờ; mỗi bàn đánh lần lượt theo thứ tự | Không có giờ từng trận trong dữ liệu |

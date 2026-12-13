@@ -14,6 +14,7 @@
   --color-ball: var(--color-ball);
   --color-rubber: var(--color-rubber);
   --font-sans: var(--font-be-vietnam-pro);
+  --font-score: var(--font-barlow-condensed);
 }
 
 body {
@@ -25,4 +26,14 @@ body {
 :focus-visible {
   outline: 3px solid var(--color-ball);
   outline-offset: 2px;
+}
+
+/* The net between the two halves of a tabletop: white tape over a fine mesh, wider than the table. */
+@utility net {
+  --mesh: color-mix(in srgb, var(--color-line) 55%, transparent);
+  position: relative;
+  background:
+    repeating-linear-gradient(45deg, var(--mesh) 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(-45deg, var(--mesh) 0 1px, transparent 1px 5px), var(--color-ink);
+  border: 0 solid var(--color-line);
 }

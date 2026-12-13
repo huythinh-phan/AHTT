@@ -40,8 +40,8 @@ Thành công khi:
 
 | Vai trò | Cách có tài khoản | Quyền |
 |---|---|---|
-| **Super admin** (chủ dự án) | Tạo thủ công trong Supabase | Toàn quyền, kể cả tạo/xóa giải, cấp tài khoản admin |
-| **Admin** (Tuân) | Super admin cấp | Toàn quyền quản lý giải: đăng ký, hạng, bốc thăm, kết quả, thư viện, kiểm duyệt |
+| **Super admin** (chủ dự án) | Tạo thủ công trong Supabase | Toàn quyền, kể cả xóa giải, lùi trạng thái, cấp tài khoản admin |
+| **Admin** (Tuân) | Super admin cấp | Tạo và quản lý giải: đăng ký, hạng, bốc thăm, kết quả, thư viện, kiểm duyệt |
 | **Khách** (mọi người) | Không cần tài khoản | Xem trang công khai; (P3) bình luận/dự đoán bằng biệt danh |
 
 Tối đa 2 tài khoản admin. Không có đăng ký công khai, không có tài khoản VĐV.
@@ -126,7 +126,7 @@ Quy tắc chuyển trạng thái xem [04 §9](04-quy-tac-nghiep-vu.md).
 | FR-P3 | Bảng đấu: thành viên, bảng xếp hạng, lịch/kết quả từng bảng. | P1 |
 | FR-P4 | Sơ đồ nhánh loại trực tiếp trực quan. | P1 |
 | FR-P5 | Lịch (thứ tự trận, bàn) và **mức chấp** từng trận. | P1 |
-| FR-P6 | Trang luật & bảng chấp điểm, giải thưởng, sơ đồ địa điểm AH2 (ảnh). | P1 |
+| FR-P6 | Trang luật & bảng chấp điểm, giải thưởng (không ghi số tiền, theo A-06; admin ghi trong mô tả giải nếu muốn), sơ đồ địa điểm AH2 (ảnh). | P1 |
 | FR-P7 | Tổng kết giải & danh sách các giải đã qua (Nhất/Nhì/Ba mỗi giải). | P1 |
 | FR-P8 | Hồ sơ VĐV: hạng, Elo, các giải đã dự, thành tích. | P2 |
 | FR-P9 | Bảng xếp hạng Elo toàn thời gian. | P2 |

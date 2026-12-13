@@ -259,6 +259,7 @@ create table audit_log (
 - `registrations(tournament_id)`, `matches(tournament_id, stage, play_order)`, `matches(group_id)`, `set_scores(match_id)`.
 - Ràng buộc ứng dụng (kiểm ở domain, không chỉ DB): trận có đủ p1/p2 trước khi nhập kết quả; `winner` ∈ {p1, p2}; số set phù hợp `best_of`.
 - `audit_log` chỉ thêm, không sửa.
+- `tournaments.revision` tự tăng mỗi lần giải đổi. Mọi thay đổi trong giải đi qua `apply_tournament_changes` và bị từ chối nếu `revision` đã cũ. `purge_expired_contacts()` xóa SĐT, Cụm nhà quá `purge_after`.
 
 ## 6. RLS
 

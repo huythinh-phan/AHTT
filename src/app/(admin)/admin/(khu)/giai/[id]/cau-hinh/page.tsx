@@ -1,12 +1,9 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { TournamentConfigForm } from "@/components/admin/TournamentConfigForm";
 import { DEFAULT_CONFIG } from "@/domain/config-schema";
 import { canEditConfig } from "@/domain/lifecycle";
-import { tournamentTitle } from "@/lib/copy";
-import { adminTournamentPath } from "@/lib/routes";
 import { configToValues } from "@/lib/tournament-form";
 import { updateTournamentConfig } from "@/server/admin/tournament-actions";
 import { getTournament } from "@/server/admin/tournaments";
@@ -29,15 +26,7 @@ async function ConfigContent({ params }: Pick<Props, "params">) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <Link
-          href={adminTournamentPath(id)}
-          className="inline-flex min-h-11 items-center font-semibold text-table underline"
-        >
-          {tournamentTitle(tournament)}
-        </Link>
-        <h1 className="text-3xl font-extrabold text-table">Cấu hình luật</h1>
-      </div>
+      <h1 className="text-3xl font-extrabold text-table">Cấu hình luật</h1>
       {!editable && (
         <p className="max-w-prose">
           Giải đã bốc thăm nên cấu hình không sửa được nữa: mức chấp và số set đã ghi vào từng trận.

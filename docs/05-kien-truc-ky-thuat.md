@@ -28,7 +28,8 @@ Hạn mức free (Vercel Hobby, Supabase free) có thể thay đổi; kiểm tra
    - `src/server/admin/*` – chỉ gọi sau `requireAdmin()`; được đọc/ghi dữ liệu nhạy cảm.
 4. **Ghi qua Server Actions** (hoặc route handlers) – mỗi action: `requireAdmin` → validate Zod → gọi domain → gọi hàm SQL (RPC) ghi DB **và** `audit_log` trong cùng transaction → `updateTag`.
 5. **Cache**: trang công khai render server, dữ liệu đọc trong hàm `'use cache'` gắn `cacheTag('tournament:{id}')`; admin ghi xong gọi `updateTag`. Phần đọc phiên đăng nhập (`cookies()`) phải nằm trong `<Suspense>`. Không cần realtime.
-6. **Bất biến dữ liệu**: mức chấp snapshot trong trận; seed bốc thăm lưu; không xóa cứng bản ghi kết quả khi sửa (ghi audit trước/sau).
+6. **Một đường ghi cho mọi thay đổi trong giải**: `src/server/admin/apply.ts` nạp trạng thái, gọi hàm thuần trong `src/domain/tournament.ts`, so sánh trước/sau rồi gọi `apply_tournament_changes`. Hàm SQL này ghi tất cả và `audit_log` trong một transaction, và từ chối nếu `tournaments.revision` đã đổi (hai admin sửa cùng lúc).
+7. **Bất biến dữ liệu**: mức chấp snapshot trong trận; seed bốc thăm lưu; không xóa cứng bản ghi kết quả khi sửa (ghi audit trước/sau).
 
 ## 3. Sơ đồ thư mục
 
@@ -81,7 +82,7 @@ AHTT/
 
 - Đăng nhập: Supabase Auth (email + mật khẩu). Phiên lưu cookie (dùng `@supabase/ssr`).
 - `requireAdmin()` đọc user từ cookie, kiểm tra tồn tại trong `admin_users`; ném lỗi/redirect nếu không.
-- `requireSuperAdmin()` thêm điều kiện `role = 'super_admin'`: dùng cho tạo/xóa giải (docs/02 §2), lùi trạng thái giải. `audit_log` chỉ thêm, không ai xóa được.
+- `requireSuperAdmin()` thêm điều kiện `role = 'super_admin'`: dùng cho xóa giải, lùi trạng thái giải. `audit_log` chỉ thêm, không ai xóa được.
 - `src/proxy.ts` (Next 16, thay middleware) chỉ làm mới phiên và chặn sớm `/admin/*` chưa đăng nhập; **kiểm tra thật ở server action/route**, không chỉ ở proxy.
 - Code hiện có (M0): `src/server/authorize.ts` (quyết định thuần), `src/server/session.ts` (client cookie, anon key, chỉ để xác thực), `src/server/auth.ts` (`requireAdmin`, `requireSuperAdmin`, `getAdminSession`), `src/server/db.ts` (service role).
 

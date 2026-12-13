@@ -6,7 +6,6 @@ import { STATUS_LABEL, tournamentTitle } from "@/lib/copy";
 import { formatDateTime } from "@/lib/datetime";
 import { adminTournamentPath } from "@/lib/routes";
 import { listTournaments } from "@/server/admin/tournaments";
-import { requireAdmin } from "@/server/auth";
 
 export default function AdminHome() {
   return (
@@ -20,17 +19,11 @@ export default function AdminHome() {
 }
 
 async function TournamentList() {
-  const { role } = await requireAdmin();
   const tournaments = await listTournaments();
-  const canCreate = role === "super_admin";
   return (
     <div className="flex flex-col items-start gap-6">
       {tournaments.length === 0 ? (
-        <p>
-          {canCreate
-            ? "Chưa có giải nào. Tạo giải đầu tiên để bắt đầu."
-            : "Chưa có giải nào. Quản trị viên cao nhất sẽ tạo giải."}
-        </p>
+        <p>Chưa có giải nào. Tạo giải đầu tiên để bắt đầu.</p>
       ) : (
         <ul className="w-full divide-y divide-net border-y border-net bg-line">
           {tournaments.map((t) => (
@@ -49,11 +42,9 @@ async function TournamentList() {
           ))}
         </ul>
       )}
-      {canCreate && (
-        <Link href="/admin/giai/moi" className={buttonClass.primary}>
-          Tạo giải
-        </Link>
-      )}
+      <Link href="/admin/giai/moi" className={buttonClass.primary}>
+        Tạo giải
+      </Link>
     </div>
   );
 }

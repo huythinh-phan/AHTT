@@ -40,7 +40,6 @@ export const BLOCKER_MESSAGE: Record<LifecycleBlocker, string> = {
   GROUP_MATCHES_MISSING: "Chưa có trận vòng bảng.",
   FINAL_NOT_COMPLETED: "Trận chung kết chưa có kết quả.",
   THIRD_PLACE_PENDING: "Trận tranh hạng 3 chưa có kết quả.",
-  PLACEMENTS_MISSING: "Chưa lập bảng tổng kết.",
 };
 
 export const STAGE_LABEL: Record<MatchStage, string> = {
@@ -59,6 +58,23 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   "tournament.status": "Chuyển trạng thái",
   "tournament.results_public": "Đổi hiển thị kết quả",
   "tournament.delete": "Xóa giải",
+  "registration.add": "Thêm VĐV",
+  "registration.update": "Sửa thông tin VĐV",
+  "registration.rank": "Xếp hạng VĐV",
+  "registration.fee": "Ghi lệ phí",
+  "registration.withdraw": "Đổi tình trạng tham gia",
+  "draw.run": "Bốc thăm",
+  "draw.swap": "Đổi chỗ hai VĐV",
+  "draw.lock": "Khóa bảng",
+  "group.table": "Đổi bàn",
+  "match.order": "Đổi thứ tự trận",
+  "match.result": "Nhập kết quả",
+  "match.delete_result": "Xóa kết quả",
+  "group.tiebreak": "Tạo trận đánh thêm",
+  "group.tiebreak_draw": "Bốc thăm phân định",
+  "knockout.create": "Tạo vòng loại trực tiếp",
+  "knockout.third_place": "Chọn cách xếp hạng 3",
+  "privacy.purge": "Xóa số điện thoại hết hạn",
 };
 
 export function tournamentTitle(t: { name: string; edition: number | null }): string {

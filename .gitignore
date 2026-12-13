@@ -56,3 +56,16 @@ CLAUDE.md
 /BongbanAH14/**/*.mp4
 /BongbanAH14/**/7.dieule.pdf
 /BongbanAH14/**/8.kehoach.pdf
+
+# Admin accounts
+ADMIN.md
+
+# isolated Supabase for browser tests
+/.e2e/
+/test-results/
+/playwright-report/
+
+# Google Form exports and database backups contain phone numbers
+*.csv
+/*.sql
+/*.dump

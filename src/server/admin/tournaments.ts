@@ -6,6 +6,7 @@ import { tournamentConfigSchema, type TournamentConfig } from "@/domain/config-s
 import type { LifecycleFacts, TournamentStatus } from "@/domain/lifecycle";
 
 import { requireAdmin } from "../auth";
+import { loadTournament } from "../competition";
 import { getServiceClient } from "../db";
 
 export type TournamentSummary = {
@@ -70,6 +71,12 @@ export async function getTournament(id: string): Promise<TournamentDetail | null
   };
 }
 
+/** Entrants, groups, matches and the final table, for the pages that run the competition. */
+export async function getCompetition(id: string) {
+  await requireAdmin();
+  return z.uuid().safeParse(id).success ? loadTournament(id) : null;
+}
+
 export async function getLifecycleFacts(tournament: TournamentDetail): Promise<LifecycleFacts> {
   await requireAdmin();
   const db = getServiceClient();
@@ -100,6 +107,5 @@ export async function getLifecycleFacts(tournament: TournamentDetail): Promise<L
     thirdPlacePending: allMatches.some(
       (m) => m.stage === "third_place" && m.status !== "completed",
     ),
-    placements: placements.count ?? 0,
   };
 }

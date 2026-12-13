@@ -413,14 +413,14 @@ isOneToOne: false
                   ]
                 },"tournaments": {
                   Row: {
-                    "completed_at": string | null,"config": NonNullable<Json>,"created_at": string,"description": string | null,"edition": number | null,"id": string,"name": string,"registration_fee": number,"results_public": boolean,"slug": string,"starts_at": string,"status": Database["public"]['Enums']["tournament_status"],"venue": string | null
+                    "completed_at": string | null,"config": NonNullable<Json>,"created_at": string,"description": string | null,"edition": number | null,"id": string,"name": string,"registration_fee": number,"results_public": boolean,"revision": number,"slug": string,"starts_at": string,"status": Database["public"]['Enums']["tournament_status"],"venue": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "completed_at"?: string | null,"config": NonNullable<Json>,"created_at"?: string,"description"?: string | null,"edition"?: number | null,"id"?: string,"name": string,"registration_fee"?: number,"results_public"?: boolean,"slug": string,"starts_at": string,"status"?: Database["public"]['Enums']["tournament_status"],"venue"?: string | null
+                    "completed_at"?: string | null,"config": NonNullable<Json>,"created_at"?: string,"description"?: string | null,"edition"?: number | null,"id"?: string,"name": string,"registration_fee"?: number,"results_public"?: boolean,"revision"?: number,"slug": string,"starts_at": string,"status"?: Database["public"]['Enums']["tournament_status"],"venue"?: string | null
                   }
                   Update: {
-                    "completed_at"?: string | null,"config"?: NonNullable<Json>,"created_at"?: string,"description"?: string | null,"edition"?: number | null,"id"?: string,"name"?: string,"registration_fee"?: number,"results_public"?: boolean,"slug"?: string,"starts_at"?: string,"status"?: Database["public"]['Enums']["tournament_status"],"venue"?: string | null
+                    "completed_at"?: string | null,"config"?: NonNullable<Json>,"created_at"?: string,"description"?: string | null,"edition"?: number | null,"id"?: string,"name"?: string,"registration_fee"?: number,"results_public"?: boolean,"revision"?: number,"slug"?: string,"starts_at"?: string,"status"?: Database["public"]['Enums']["tournament_status"],"venue"?: string | null
                   }
                   Relationships: [
                     
@@ -431,11 +431,17 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "create_tournament":
+            "apply_tournament_changes":
+{ Args: { "p_actor": string,"p_expected_revision": number,"p_log": Json,"p_ops": Json,"p_tournament_id": string }; Returns: undefined
+                           },
+"create_tournament":
 { Args: { "p_actor": string,"p_data": Json }; Returns: string
                            },
 "delete_tournament":
 { Args: { "p_actor": string,"p_id": string }; Returns: undefined
+                           },
+"purge_expired_contacts":
+{ Args: Record<PropertyKey, never>; Returns: number
                            },
 "update_tournament":
 { Args: { "p_action": string,"p_actor": string,"p_expected_status": Database["public"]['Enums']["tournament_status"],"p_id": string,"p_patch": Json,"p_reason"?: string }; Returns: undefined

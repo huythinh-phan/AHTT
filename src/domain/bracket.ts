@@ -53,16 +53,19 @@ export function sourceLabel(source: Source): string {
   return `${source.kind === "winner" ? "Thắng" : "Thua"} ${source.slot}`;
 }
 
+/** Top two of each group; null when the group is not decided (again). */
+export type Qualifiers = Readonly<Record<string, readonly [string, string] | null>>;
+
 /** Seat the top two of each group. `qualifiers[group] = [first, second]`. */
 export function fillFromStandings(
   bracket: readonly KnockoutMatch[],
-  qualifiers: Readonly<Record<string, readonly [string, string]>>,
+  qualifiers: Qualifiers,
 ): KnockoutMatch[] {
   const seat = (source: Source, current: string | null) => {
     if (source.kind !== "group") return current;
     const pair = qualifiers[source.group];
-    if (!pair) throw new Error(`fillFromStandings: missing group ${source.group}`);
-    return pair[source.place - 1]!;
+    if (pair === undefined) throw new Error(`fillFromStandings: missing group ${source.group}`);
+    return pair?.[source.place - 1] ?? null;
   };
   return bracket.map((m) => ({
     ...m,
@@ -82,8 +85,17 @@ export function setWinner(
   winner: Side | null,
 ): { bracket: KnockoutMatch[]; clearedSlots: string[] } {
   const next = bracket.map((m) => ({ ...m }));
-  const clearedSlots: string[] = [];
+  const target = next.find((m) => m.slot === slot);
+  if (!target) throw new Error(`setWinner: unknown slot ${slot}`);
+  if (winner !== null && (!target.p1 || !target.p2)) {
+    throw new Error(`setWinner: ${slot} does not have two players yet`);
+  }
+  return { bracket: next, clearedSlots: advance(next, target, winner) };
+}
 
+/** Sets a result in place and carries it through later rounds; returns the slots it cleared. */
+function advance(next: KnockoutMatch[], first: KnockoutMatch, winner: Side | null): string[] {
+  const clearedSlots: string[] = [];
   const apply = (target: KnockoutMatch, result: Side | null) => {
     target.winner = result;
     const loser = result === "p1" ? target.p2 : target.p1;
@@ -105,12 +117,26 @@ export function setWinner(
     }
   };
 
-  const target = next.find((m) => m.slot === slot);
-  if (!target) throw new Error(`setWinner: unknown slot ${slot}`);
-  if (winner !== null && (!target.p1 || !target.p2)) {
-    throw new Error(`setWinner: ${slot} does not have two players yet`);
-  }
-  apply(target, winner);
+  apply(first, winner);
+  return clearedSlots;
+}
+
+/**
+ * Seat the groups again after a group result changed. Matches whose players change lose their
+ * result, and so does everything that depended on them.
+ */
+export function reseatFromStandings(
+  bracket: readonly KnockoutMatch[],
+  qualifiers: Qualifiers,
+): { bracket: KnockoutMatch[]; clearedSlots: string[] } {
+  const next = fillFromStandings(bracket, qualifiers);
+  const clearedSlots: string[] = [];
+  next.forEach((m, i) => {
+    const before = bracket[i]!;
+    const seatedByGroup = m.sources.p1.kind === "group";
+    if (!seatedByGroup || (m.p1 === before.p1 && m.p2 === before.p2) || !m.winner) return;
+    clearedSlots.push(m.slot, ...advance(next, m, null));
+  });
   return { bracket: next, clearedSlots };
 }
 

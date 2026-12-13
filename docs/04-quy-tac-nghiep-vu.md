@@ -233,8 +233,8 @@ Sau khi cả hai bán kết có kết quả, admin chọn:
 | registration → locked | Có ≥ 4 VĐV `registered/confirmed`; mọi VĐV đã có hạng |
 | locked → drawn | Đã bốc thăm và **khóa bảng**; đã sinh trận vòng bảng |
 | drawn → ongoing | Admin xác nhận bắt đầu giải |
-| ongoing → completed | Có chung kết hoàn tất (và trận hạng 3 nếu chọn tranh); bảng tổng kết được sinh |
-| Lùi trạng thái | Chỉ super admin; ghi log; cảnh báo dữ liệu có thể mất |
+| ongoing → completed | Có chung kết hoàn tất (và trận hạng 3 nếu chọn tranh); bảng tổng kết được sinh ngay trong bước này |
+| Lùi trạng thái | Chỉ super admin; ghi log; cảnh báo dữ liệu có thể mất. `drawn → locked` xóa bảng và trận (giữ kết quả bốc thăm); `completed → ongoing` xóa bảng tổng kết và ẩn kết quả |
 
 ---
 

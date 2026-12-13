@@ -11,9 +11,15 @@ import {
 } from "@/components/admin/StatusForms";
 import { TournamentInfoForm } from "@/components/admin/TournamentInfoForm";
 import { buttonClass } from "@/components/ui/button";
-import { canEditConfig, forwardBlockers, nextStatus, previousStatus } from "@/domain/lifecycle";
+import {
+  forwardBlockers,
+  nextStatus,
+  previousStatus,
+  type LifecycleBlocker,
+} from "@/domain/lifecycle";
 import { BLOCKER_MESSAGE, tournamentTitle } from "@/lib/copy";
 import { toLocalInput } from "@/lib/datetime";
+import { adminTournamentPath } from "@/lib/routes";
 import {
   changeTournamentStatus,
   deleteTournament,
@@ -33,6 +39,16 @@ export default function TournamentPage({ params }: Props) {
   );
 }
 
+/** Where the work that clears a blocker is done. */
+const STEP: Partial<Record<LifecycleBlocker, { path: string; label: string }>> = {
+  CONFIG_INVALID: { path: "cau-hinh", label: "Mở cấu hình luật" },
+  NOT_ENOUGH_PLAYERS: { path: "dang-ky", label: "Thêm VĐV" },
+  PLAYERS_WITHOUT_RANK: { path: "dang-ky", label: "Xếp hạng VĐV" },
+  GROUPS_NOT_LOCKED: { path: "boc-tham", label: "Bốc thăm chia bảng" },
+  FINAL_NOT_COMPLETED: { path: "tran", label: "Nhập kết quả" },
+  THIRD_PLACE_PENDING: { path: "vong-loai", label: "Nhập trận tranh hạng 3" },
+};
+
 const headingClass = "mb-4 text-xl font-extrabold text-table";
 
 async function TournamentOverview({ params }: Pick<Props, "params">) {
@@ -45,12 +61,13 @@ async function TournamentOverview({ params }: Pick<Props, "params">) {
   const next = nextStatus(status);
   const previous = previousStatus(status);
   const blockers = next ? forwardBlockers(status, await getLifecycleFacts(tournament)) : [];
+  const step = blockers.map((b) => STEP[b]).find(Boolean);
   const isSuperAdmin = session.role === "super_admin";
 
   return (
     <div className="flex flex-col gap-12">
       <div className="flex flex-col gap-6">
-        <h1 className="text-3xl font-extrabold text-table">{tournamentTitle(tournament)}</h1>
+        <h1 className="text-3xl font-extrabold text-table">Tổng quan</h1>
         <LifecycleTrack status={status} />
         {next && (
           <section aria-label="Bước tiếp theo" className="flex flex-col gap-3">
@@ -64,13 +81,23 @@ async function TournamentOverview({ params }: Pick<Props, "params">) {
                 </ul>
               </div>
             )}
-            <AdvanceForm
-              key={status}
-              action={changeTournamentStatus.bind(null, id, "forward")}
-              from={status}
-              to={next}
-              blocked={blockers.length > 0}
-            />
+            {step && (
+              <Link
+                href={`${adminTournamentPath(id)}/${step.path}`}
+                className={buttonClass.primary}
+              >
+                {step.label}
+              </Link>
+            )}
+            {status !== "locked" && (
+              <AdvanceForm
+                key={status}
+                action={changeTournamentStatus.bind(null, id, "forward")}
+                from={status}
+                to={next}
+                blocked={blockers.length > 0}
+              />
+            )}
           </section>
         )}
       </div>
@@ -93,15 +120,6 @@ async function TournamentOverview({ params }: Pick<Props, "params">) {
         />
       </section>
 
-      <section aria-labelledby="rules-heading" className="flex flex-col items-start">
-        <h2 id="rules-heading" className={headingClass}>
-          Luật của giải
-        </h2>
-        <Link href={`/admin/giai/${id}/cau-hinh`} className={buttonClass.secondary}>
-          {canEditConfig(status) ? "Sửa cấu hình luật" : "Xem cấu hình luật"}
-        </Link>
-      </section>
-
       {(status === "ongoing" || status === "completed") && (
         <section aria-labelledby="results-heading">
           <h2 id="results-heading" className={headingClass}>
@@ -120,8 +138,11 @@ async function TournamentOverview({ params }: Pick<Props, "params">) {
             Lùi trạng thái
           </h2>
           <p className="mb-4 max-w-prose">
-            Dùng khi chuyển nhầm hoặc cần sửa lại bước trước. Dữ liệu đã nhập vẫn được giữ, nhưng có
-            thể mất khi làm lại bước đó, ví dụ bốc thăm lại.
+            {status === "drawn"
+              ? "Bảng đấu và các trận đã tạo sẽ bị xóa để bốc thăm lại. Danh sách VĐV và hạng vẫn giữ."
+              : status === "completed"
+                ? "Bảng tổng kết bị xóa và kết quả được ẩn với khách. Kết quả các trận vẫn giữ."
+                : "Dùng khi chuyển nhầm hoặc cần sửa lại bước trước. Dữ liệu đã nhập vẫn giữ."}
           </p>
           <StepBackForm
             key={status}

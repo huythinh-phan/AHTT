@@ -2,7 +2,7 @@ import { Suspense } from "react";
 
 import { TournamentInfoForm } from "@/components/admin/TournamentInfoForm";
 import { createTournament } from "@/server/admin/tournament-actions";
-import { requireSuperAdmin } from "@/server/auth";
+import { requireAdmin } from "@/server/auth";
 
 export default function NewTournamentPage() {
   return (
@@ -20,7 +20,7 @@ export default function NewTournamentPage() {
 }
 
 async function NewTournamentForm() {
-  await requireSuperAdmin();
+  await requireAdmin();
   return (
     <TournamentInfoForm
       action={createTournament}

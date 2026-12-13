@@ -1,12 +1,19 @@
 import type { Metadata } from "next";
-import { Be_Vietnam_Pro } from "next/font/google";
+import { Barlow_Condensed, Be_Vietnam_Pro } from "next/font/google";
 import "./globals.css";
 
-// Typeface chosen in docs/07 §2.3 (verified: has the `vietnamese` subset).
+// Typefaces chosen in docs/07 §2.3 (both have the `vietnamese` subset).
 const beVietnamPro = Be_Vietnam_Pro({
   variable: "--font-be-vietnam-pro",
   subsets: ["latin", "vietnamese"],
   weight: ["400", "600", "800"],
+});
+
+/** Scores, table numbers and headings on the public pages. */
+const barlowCondensed = Barlow_Condensed({
+  variable: "--font-barlow-condensed",
+  subsets: ["latin", "vietnamese"],
+  weight: ["500", "700"],
 });
 
 export const metadata: Metadata = {
@@ -16,7 +23,12 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="vi" className={`${beVietnamPro.variable} h-full antialiased`}>
+    // Browser extensions add attributes to <html>; that is the only mismatch ignored here.
+    <html
+      lang="vi"
+      className={`${beVietnamPro.variable} ${barlowCondensed.variable} h-full antialiased`}
+      suppressHydrationWarning
+    >
       <body className="flex min-h-full flex-col">{children}</body>
     </html>
   );

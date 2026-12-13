@@ -62,7 +62,8 @@ function FormBody({
       onSubmit={(event) => {
         // Submitting through `action` would reset every input; this keeps the typed values.
         event.preventDefault();
-        const data = new FormData(event.currentTarget);
+        const submitter = (event.nativeEvent as SubmitEvent).submitter;
+        const data = new FormData(event.currentTarget, submitter);
         startTransition(() => run(data));
       }}
       className={className}
@@ -71,11 +72,19 @@ function FormBody({
       <button type="submit" disabled={pending || disabled} className={buttonClass[variant]}>
         {pending ? pendingLabel : submitLabel}
       </button>
+      {state.confirm && !pending && (
+        <div className="flex flex-col items-start gap-3 border-l-4 border-rubber bg-line p-4">
+          <p role="alert">{state.message}</p>
+          <button type="submit" name="confirmed" value="1" className={buttonClass.danger}>
+            Vẫn tiếp tục
+          </button>
+        </div>
+      )}
       <p
         role="status"
         className={`font-semibold empty:hidden ${state.status === "error" ? "text-rubber" : "text-table"}`}
       >
-        {pending ? "" : state.message}
+        {pending || state.confirm ? "" : state.message}
       </p>
     </form>
   );

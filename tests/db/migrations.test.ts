@@ -324,3 +324,116 @@ describe("tournament admin functions (T-203, T-204)", () => {
     }
   });
 });
+
+describe("apply_tournament_changes (T-301…T-507)", () => {
+  let id: string;
+  beforeAll(async () => {
+    const { rows } = await db.query<{ id: string }>(
+      `insert into public.tournaments (slug, name, starts_at, config)
+       values ('apply-cup', 'Apply', now(), '{}') returning id`,
+    );
+    id = rows[0]!.id;
+  });
+
+  const revision = async () =>
+    (
+      await db.query<{ revision: number }>(
+        `select revision from public.tournaments where id = $1`,
+        [id],
+      )
+    ).rows[0]!.revision;
+
+  const apply = (ops: object[], expected: number, log: object[] = []) =>
+    db.query(`select public.apply_tournament_changes($1, $2, $3::jsonb, null, $4::jsonb)`, [
+      id,
+      expected,
+      JSON.stringify(ops),
+      JSON.stringify(log),
+    ]);
+
+  it("inserts (keeping defaults), updates, deletes and logs in one step", async () => {
+    const before = await revision();
+    const g = (n: number) => `00000000-0000-0000-0000-00000000000${n}`;
+    await apply(
+      [
+        {
+          table: "groups",
+          insert: [
+            { id: g(1), tournament_id: id, name: "A", position: 1 },
+            { id: g(2), tournament_id: id, name: "B", position: 2 },
+          ],
+        },
+        { table: "groups", update: { table_no: 4 }, where: { id: g(1) } },
+        { table: "groups", delete: { tournament_id: id, name: "B" } },
+        {
+          table: "matches",
+          insert: [{ tournament_id: id, stage: "group", group_id: g(1), best_of: 3 }],
+        },
+      ],
+      before,
+      [{ action: "test.apply", entity: "tournament", entity_id: id, after: { x: 1 } }],
+    );
+    const groups = await db.query(
+      `select name, table_no from public.groups where tournament_id = $1`,
+      [id],
+    );
+    expect(groups.rows).toEqual([{ name: "A", table_no: 4 }]);
+    const match = await db.query(
+      `select status, play_order from public.matches where tournament_id = $1`,
+      [id],
+    );
+    expect(match.rows).toEqual([{ status: "pending", play_order: 0 }]);
+    const log = await db.query(`select after from public.audit_log where action = 'test.apply'`);
+    expect(log.rows).toEqual([{ after: { x: 1 } }]);
+    expect(await revision()).toBe(before + 1);
+  });
+
+  it("refuses a write based on an old revision", async () => {
+    const now = await revision();
+    await expect(apply([], now - 1)).rejects.toThrow(/TOURNAMENT_CHANGED/);
+    await expect(apply([], now + 1)).rejects.toThrow(/TOURNAMENT_CHANGED/);
+  });
+
+  it("rolls everything back when one operation fails, and guards tables and conditions", async () => {
+    const now = await revision();
+    const good = { table: "groups", update: { table_no: 9 }, where: { tournament_id: id } };
+    await expect(apply([good, { table: "admin_users", delete: {} }], now)).rejects.toThrow(
+      /not allowed/,
+    );
+    await expect(apply([good, { table: "matches", delete: {} }], now)).rejects.toThrow(
+      /without a condition/,
+    );
+    const { rows } = await db.query(`select table_no from public.groups where tournament_id = $1`, [
+      id,
+    ]);
+    expect(rows).toEqual([{ table_no: 4 }]);
+    expect(await revision()).toBe(now);
+  });
+
+  it("purges only expired contacts (T-304)", async () => {
+    for (const [name, purge] of [
+      ["Hết hạn", "now() - interval '1 day'"],
+      ["Còn hạn", "now() + interval '1 day'"],
+      ["Chưa kết thúc", "null"],
+    ]) {
+      await db.exec(`
+        with p as (insert into public.players (full_name, display_name)
+                   values ('${name}', '${name}') returning id),
+             r as (insert into public.registrations (tournament_id, player_id)
+                   select '${id}', id from p returning id)
+        insert into public.registration_private (registration_id, phone, cluster, purge_after)
+        select id, '0900000000', 'AH1', ${purge} from r;`);
+    }
+    const run = () => db.query(`select public.purge_expired_contacts() as n`);
+    expect((await run()).rows).toEqual([{ n: 1 }]);
+    expect((await run()).rows).toEqual([{ n: 0 }]);
+    const { rows } = await db.query(
+      `select p.full_name, rp.phone, rp.cluster from public.registration_private rp
+       join public.registrations r on r.id = rp.registration_id
+       join public.players p on p.id = r.player_id
+       where r.tournament_id = $1 and rp.phone is null`,
+      [id],
+    );
+    expect(rows).toEqual([{ full_name: "Hết hạn", phone: null, cluster: null }]);
+  });
+});

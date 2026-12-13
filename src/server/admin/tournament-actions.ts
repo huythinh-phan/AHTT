@@ -1,6 +1,5 @@
 "use server";
 
-import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
@@ -19,25 +18,18 @@ import { ADMIN_HOME, adminTournamentPath } from "@/lib/routes";
 import { slugify, uniqueSlug } from "@/lib/slug";
 import { formValues, parseTournamentConfig, parseTournamentInfo } from "@/lib/tournament-form";
 
+import { isDecided } from "@/domain/tournament";
+
 import { requireAdmin, requireSuperAdmin } from "../auth";
 import { getServiceClient } from "../db";
 import type { Json } from "../db-types";
+import { changeTournament, NOT_FOUND, refreshTournament, STALE, type Change } from "./apply";
+import { placementOps, retentionOps } from "./completion";
 import { getLifecycleFacts, getTournament } from "./tournaments";
 
 const FIX_FIELDS = "Chưa lưu. Sửa các ô được đánh dấu rồi lưu lại.";
-const NOT_FOUND: ActionState = { status: "error", message: "Không tìm thấy giải này." };
-const STALE: ActionState = {
-  status: "error",
-  message: "Trạng thái giải vừa thay đổi ở nơi khác. Tải lại trang rồi thử lại.",
-};
 
 const idSchema = z.uuid();
-const statusSchema = z.enum(TOURNAMENT_STATUSES);
-
-function refreshTournament(id: string) {
-  updateTag(`tournament:${id}`);
-  updateTag("tournaments");
-}
 
 type Patch = { [key: string]: Json };
 
@@ -69,8 +61,7 @@ export async function createTournament(
   _previous: ActionState,
   form: FormData,
 ): Promise<ActionState> {
-  // docs/02 §2: only the super admin creates or deletes tournaments.
-  const session = await requireSuperAdmin();
+  const session = await requireAdmin();
   const values = formValues(form);
   const info = parseTournamentInfo(values);
   if (!info.ok) return { status: "error", message: FIX_FIELDS, errors: info.errors, values };
@@ -164,51 +155,66 @@ export async function changeTournamentStatus(
   _previous: ActionState,
   form: FormData,
 ): Promise<ActionState> {
-  const session = direction === "back" ? await requireSuperAdmin() : await requireAdmin();
-  const tournament = await getTournament(idSchema.parse(id));
-  if (!tournament) return NOT_FOUND;
-  const seen = statusSchema.safeParse(form.get("from"));
-  if (!seen.success || seen.data !== tournament.status) return STALE;
-
-  const target = direction === "back" ? previousStatus(seen.data) : nextStatus(seen.data);
-  if (!target) return STALE;
-
-  const patch: Patch = { status: target };
-  let reason: string | undefined;
-  if (direction === "forward") {
-    const blockers = forwardBlockers(seen.data, await getLifecycleFacts(tournament));
-    if (blockers.length > 0) {
-      return { status: "error", message: blockers.map((b) => BLOCKER_MESSAGE[b]).join(" ") };
-    }
-    if (target === "completed") {
-      patch.completed_at = new Date().toISOString();
-      patch.results_public = true; // A-10, A-16
-    }
-  } else {
-    const typed = z.string().trim().min(1).max(500).safeParse(form.get("reason"));
-    if (!typed.success) {
-      return { status: "error", errors: { reason: "Nhập lý do để ghi vào nhật ký." } };
-    }
-    reason = typed.data;
-    if (seen.data === "completed") {
-      patch.completed_at = null;
-      patch.results_public = false; // hidden by default while ongoing (A-10)
-    }
-  }
-
-  const failure = await writeTournament(
+  const back = direction === "back";
+  return changeTournament(
     id,
-    seen.data,
-    patch,
-    session.userId,
-    "tournament.status",
-    reason,
-  );
-  return (
-    failure ?? {
-      status: "success",
-      message: `Đã chuyển sang “${STATUS_LABEL[target]}”.`,
-    }
+    { during: TOURNAMENT_STATUSES, superAdmin: back },
+    async ({ tournament }) => {
+      const { status, competition } = tournament;
+      if (form.get("from") !== status) return STALE;
+      const target = back ? previousStatus(status) : nextStatus(status);
+      if (!target) return STALE;
+
+      const patch: Patch = { status: target };
+      const change: Pick<Change, "ops" | "competition"> = { ops: [] };
+      let reason: string | undefined;
+
+      if (back) {
+        const typed = z.string().trim().min(1).max(500).safeParse(form.get("reason"));
+        if (!typed.success) {
+          return {
+            status: "error",
+            errors: { reason: "Nhập lý do để ghi vào nhật ký." },
+            values: formValues(form),
+          };
+        }
+        reason = typed.data;
+        if (status === "drawn") {
+          // The draw itself stays in draw_logs, so the same groups can be locked again.
+          change.competition = { ...competition, groups: [], matches: [] };
+        }
+        if (status === "completed") {
+          patch.completed_at = null;
+          patch.results_public = false; // hidden by default while ongoing (A-10)
+          change.ops!.push({ table: "placements", delete: { tournament_id: id } });
+        }
+      } else {
+        const detail = await getTournament(id);
+        if (!detail) return NOT_FOUND;
+        const blockers = forwardBlockers(status, await getLifecycleFacts(detail));
+        if (blockers.length > 0) {
+          return { status: "error", message: blockers.map((b) => BLOCKER_MESSAGE[b]).join(" ") };
+        }
+        if (target === "completed") {
+          if (!isDecided(competition)) {
+            return { status: "error", message: "Còn trận vòng loại chưa có kết quả." };
+          }
+          const now = new Date();
+          patch.completed_at = now.toISOString();
+          patch.results_public = true; // A-10, A-16
+          change.ops!.push(
+            ...placementOps(id, competition),
+            ...(await retentionOps(id, competition.config.purgePhoneDays, now)),
+          );
+        }
+      }
+      change.ops!.push({ table: "tournaments", update: patch, where: { id } });
+      return {
+        ...change,
+        log: { action: "tournament.status", before: { status }, after: { status: target }, reason },
+        message: `Đã chuyển sang “${STATUS_LABEL[target]}”.`,
+      };
+    },
   );
 }
 

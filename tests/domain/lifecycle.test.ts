@@ -19,7 +19,6 @@ const ready: LifecycleFacts = {
   groupMatches: 21,
   finalCompleted: true,
   thirdPlacePending: false,
-  placements: 15,
 };
 
 describe("tournament lifecycle (04 §9)", () => {
@@ -56,7 +55,6 @@ describe("tournament lifecycle (04 §9)", () => {
     ["locked", { groupMatches: 0 }, "GROUP_MATCHES_MISSING"],
     ["ongoing", { finalCompleted: false }, "FINAL_NOT_COMPLETED"],
     ["ongoing", { thirdPlacePending: true }, "THIRD_PLACE_PENDING"],
-    ["ongoing", { placements: 0 }, "PLACEMENTS_MISSING"],
   ] as const)("%s is blocked by %o → %s", (status, change, blocker) => {
     expect(forwardBlockers(status, { ...ready, ...change })).toEqual([blocker]);
   });

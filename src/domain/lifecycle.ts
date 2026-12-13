@@ -25,7 +25,6 @@ export type LifecycleFacts = {
   finalCompleted: boolean;
   /** A third-place match exists but has no result yet. */
   thirdPlacePending: boolean;
-  placements: number;
 };
 
 export type LifecycleBlocker =
@@ -37,8 +36,7 @@ export type LifecycleBlocker =
   | "GROUPS_NOT_LOCKED"
   | "GROUP_MATCHES_MISSING"
   | "FINAL_NOT_COMPLETED"
-  | "THIRD_PLACE_PENDING"
-  | "PLACEMENTS_MISSING";
+  | "THIRD_PLACE_PENDING";
 
 export const MIN_PLAYERS = 4;
 
@@ -77,7 +75,7 @@ export function forwardBlockers(
     case "ongoing":
       requireThat(facts.finalCompleted, "FINAL_NOT_COMPLETED");
       requireThat(!facts.thirdPlacePending, "THIRD_PLACE_PENDING");
-      requireThat(facts.placements > 0, "PLACEMENTS_MISSING");
+      // The final table (placements) is produced by this very transition.
       break;
     // drawn → ongoing only needs the admin's confirmation; completed has no next status.
   }
